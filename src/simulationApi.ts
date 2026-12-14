@@ -1,4 +1,5 @@
-import {clientRequest, request, requestAll} from './api';
+import {apiMessage} from './apiMessages';
+import {clientRequest, request, requestAll, session} from './api';
 import type {ProductSubclass, Projection, SimAllocation, SimWeight, SubclassAllocation} from './simulation';
 
 export async function loadSimulationInputs(id: number) {
@@ -9,5 +10,9 @@ export async function loadSimulationInputs(id: number) {
   ]);
   return {allocation, subclasses, current};
 }
-export const loadProjection = (id: number) => request<Projection>(`/clients/${id}/reports/projection`, 'GET', undefined, 60000);
+export async function loadProjection(id: number) {
+  const projection = await request<Projection>(`/clients/${id}/reports/projection`, 'GET', undefined, 60000);
+  if (!projection.detail || session.mode === 'demo') return projection;
+  return {...projection, detail: apiMessage(503, projection.detail)};
+}
 export const saveSimulation = (id: number, weights: SimWeight[]) => clientRequest<SimAllocation[]>(id, `/clients/${id}/sim-allocation`, 'PUT', weights, 60000);

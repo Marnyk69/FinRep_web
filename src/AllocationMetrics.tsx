@@ -2,7 +2,7 @@ import {chartColor,barDefaults} from './chartColors';
 import {useEffect,useState} from 'react';
 import {BarChart,Bar,CartesianGrid,XAxis,YAxis,Tooltip,ResponsiveContainer,ReferenceLine,Cell} from 'recharts';
 import {Allocation,Empty} from './components';
-import {money,percent} from './domain';
+import {hasTwrGap,money,percent} from './domain';
 import type {AllocationDimension,AllocationRow} from './types';
 
 export const allocationMetrics = [
@@ -12,7 +12,7 @@ export function allocationMetricKey(metric:string,period:string) {
   return period==='all'?metric:`${metric==='total_gain'?'gain':metric}_${period}`;
 }
 export default function AllocationMetrics({rows,dimension,settings,onSettings,report=false,chartColors}: {chartColors?:string[];rows:AllocationRow[];dimension:AllocationDimension;report?:boolean;settings?:{metric?:string;period?:string;chart?:'pie'|'bar'|'vertical'};onSettings?:(value:{metric:string;period:string})=>void}) {
-  const [metric,setMetric]=useState('value_czk'),[period,setPeriod]=useState('all');
+  const [metric,setMetric]=useState(settings?.metric || 'value_czk'),[period,setPeriod]=useState(settings?.period || 'all');
   useEffect(()=>{setMetric(settings?.metric || 'value_czk');setPeriod(settings?.period || 'all');},[settings?.metric,settings?.period]);
   const allowed=period==='all'?allocationMetrics:allocationMetrics.filter(([key])=>['initial_value','net_deposits','income','total_gain','twr','xirr'].includes(key));
   const key=allocationMetricKey(metric,period), rate=metric.startsWith('twr')||metric==='xirr';
@@ -25,6 +25,9 @@ export default function AllocationMetrics({rows,dimension,settings,onSettings,re
       <p className="allocation-note">{rate?'Srovnání výnosových sazeb; procenta nejsou podíly na celkovém výnosu.':'Částky podle alokace v CZK, včetně záporných hodnot.'}</p>
       {data.some(r=>r.value!==null)?<div className="allocation-bars" style={{minHeight:vertical?240:Math.max(180,data.length*32),height:report?undefined:Math.max(240,data.length*42)}}><ResponsiveContainer width="100%" height="100%"><BarChart data={data} layout={vertical?"horizontal":"vertical"} margin={{left:5,right:25,bottom:vertical?30:0}}><CartesianGrid horizontal={vertical} vertical={!vertical} strokeDasharray="3 4"/>{vertical?<><XAxis type="category" dataKey="name" interval={0} angle={-25} textAnchor="end" height={80} tick={{fontSize:11}}/><YAxis type="number" width={85} tickFormatter={v=>rate?percent(v):money(v,'CZK',true)}/><ReferenceLine y={0} stroke="#777"/></>:<><XAxis type="number" tickFormatter={v=>rate?percent(v):money(v,'CZK',true)}/><YAxis type="category" dataKey="name" width={130} tick={{fontSize:11}}/><ReferenceLine x={0} stroke="#777"/></>}<Tooltip formatter={v=>format(Number(v))}/><Bar dataKey="value" name={allocationMetrics.find(([id])=>id===metric)?.[1]} isAnimationActive={false}>{data.map((r,i)=><Cell key={i} fill={chartColor(chartColors,r.value!==null&&r.value<0?1:0,barDefaults)}/>)}</Bar></BarChart></ResponsiveContainer></div>:<Empty title="Metrika není dostupná">API pro toto období nevrátilo hodnoty.</Empty>}
       <div className="allocation-legend">{data.map((r,i)=><div key={i}><span>{r.name}</span><strong>{format(r.value)}</strong></div>)}</div>
+      {rows.filter(row => row[key] == null && hasTwrGap(key, row.twr_gap)).map(row =>
+        <div className="twr-gap" key={row.item_code}>{row.item_name} · Mezera v TWR – {row.twr_gap}</div>
+      )}
     </>}
   </div>;
 }

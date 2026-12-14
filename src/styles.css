@@ -298,3 +298,21 @@
 .client-overview .overview-trend{padding:0 clamp(14px,3vw,36px) 20px;min-width:0}
 .client-overview .overview-allocation{padding:10px clamp(18px,3vw,36px) 24px}
 .client-overview .growth-card{margin-bottom:24px}
+.valuation-dates{display:flex;flex-wrap:wrap;gap:6px 24px;font-size:12px;line-height:18px;color:#516657}
+.valuation-dates strong{margin-left:4px;color:#274737;white-space:nowrap}
+.client-overview .valuation-dates{margin:-10px 0 22px}
+.page-cover .valuation-dates{margin-top:12px}
+.issue-link{border:0;border-bottom:1px solid currentColor;padding:0;background:none;color:#874916;font-size:12px;font-weight:600;margin-top:8px;cursor:pointer}
+.calculation-issues,.ter-notice{overflow-wrap:anywhere;font-size:13px;line-height:18px;color:#304735}
+.client-overview .calculation-issues{background:white;border:1px solid #e1e9dd;border-radius:12px;padding:18px 22px;margin-bottom:24px}
+.calculation-issues h2{font-size:17px;margin:0 0 12px}
+.calculation-issues ul{list-style:none;padding:0;margin:0}
+.calculation-issues li{display:flex;gap:8px 14px;align-items:baseline;flex-wrap:wrap;border-top:1px solid #e1e9dd;padding:10px 0}
+.calculation-issues li>div{flex:1 1 190px}
+.calculation-issues li>strong{font-size:11px;width:90px;padding:2px 6px;text-align:center;border-radius:5px;color:#824312;background:#fff2da}
+.calculation-issues li.error>strong{color:#972f28;background:#ffebe7}
+.issue-detail{color:#526355}
+.twr-gap,.ter-notice{color:#804613;font-size:12px;line-height:1.45;white-space:normal}
+.ter-notice{padding:10px 14px;background:#fff7e7;border-left:3px solid #daaa56}
+.ter-notice ul{margin:4px 0 0;padding-left:18px}
+@media print{.issue-link{border:0}.calculation-issues li{break-inside:avoid}}

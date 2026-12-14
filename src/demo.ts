@@ -53,9 +53,9 @@ function report(s: DemoState, clientId: number, currency: string) {
   const fx = currency === 'EUR' ? 1 / 25 : currency === 'USD' ? 1 / 23 : 1;
   const total = hs.reduce((sum, h) => sum + (h.demo_value || 0) * fx, 0);
   const cost = hs.reduce((sum, h) => sum + (h.demo_value || 0) * fx / (h.demo_factor || 1), 0);
-  const common = { currency_code: currency, as_of_date: '2026-11-03', refreshed_at: '2026-11-03T18:00:00Z' };
+  const common = { end_value_date: '2026-11-01', twr_gap: null, currency_code: currency, as_of_date: '2026-11-03', refreshed_at: '2026-11-03T18:00:00Z' };
   const portfolio = hs.map(h => { const product = s.collections.products.find(p => p.id === h.product_id); const value = (h.demo_value || 0) * fx; return { id: h.id, account_product_id: h.id, account_id: h.account_id, product_id: h.product_id, product_title: product?.title || 'Produkt', isin: product?.isin, end_value: String(value), total_gain: String(value - value / (h.demo_factor || 1)), portfolio_weight: total ? String(value / total) : null, twr: h.demo_value ? '0.1684' : null, ...common }; });
-  const summary = hs.some(h => h.demo_value) ? { end_value: String(total), net_deposits: String(cost), total_gain: String(total - cost), income: '0', twr: '0.1684', xirr: '0.0712', twr_1y: '0.0942', twr_3y_annualized: '0.0701', twr_5y_annualized: null, product_count: hs.length, account_count: accountIds.length, ...common } : null;
+  const summary = hs.some(h => h.demo_value) ? { oldest_end_value_date: common.end_value_date, end_value: String(total), net_deposits: String(cost), total_gain: String(total - cost), income: '0', twr: '0.1684', xirr: '0.0712', twr_1y: '0.0942', twr_3y_annualized: '0.0701', twr_5y_annualized: null, product_count: hs.length, account_count: accountIds.length, ...common } : null;
   const series = summary ? Array.from({ length: 36 }, (_, i) => { const growth = .55 + i / 35 * .45; return { value_date: new Date(Date.UTC(2023, 11 + i, 1)).toISOString().slice(0, 10), value: String(total * (growth + (i === 35 ? 0 : Math.sin(i * 1.6) * .014))), net_invested: String(cost * (.6 + i / 35 * .4)), twr: String(.1684 * i / 35) }; }) : [];
   return { portfolio, summary, series };
 }
@@ -106,6 +106,7 @@ export async function demoRequest(path: string, method = 'GET', body?: any): Pro
     localStorage.setItem(key,JSON.stringify(s)); return row;
   }
   if (parts[0] === 'clients' && parts[2] === 'reports' && parts[3] === 'allocation') return demoAllocation(id, url.searchParams.get('dimension'));
+  if (parts[0] === 'clients' && parts[2] === 'reports' && parts[3] === 'issues') return [];
   if (parts[0] === 'clients' && parts[2] === 'reports') { const r = report(s, id, url.searchParams.get('currency') || 'CZK'); return parts[4] === 'summary' ? r.summary : parts[4] === 'graph' ? r.series : r.portfolio; }
   if(parts[0]==='clients' && parts[2]==='saved-reports') {
     const list=s.collections['saved-reports'] ||= [];

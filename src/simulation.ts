@@ -6,7 +6,7 @@ export interface SimAllocation extends SimWeight {client_id: number; product_sub
 export interface SubclassAllocation {item_code: string; item_name: string; weight: string | null; value_czk: string}
 export interface ProjectionPoint {month_index: number; value_date: string; p10: string; p50: string; p90: string}
 export interface Projection {
-  info: null | {currency_code: string; as_of_date: string; portfolio_value: string; start_value: string; covered_share: string; horizon_months: number; simulations: number; seed: number; returns_from: string; returns_to: string; fee_current: string | null; fee_target: string | null; has_target: boolean; calculated_at: string; excluded: {product_id: number; title: string; subclass: string; value: string; reason: 'no_series' | 'short_history'}[]};
+  info: null | {missing_ter?: {product_id: number; title: string}[]; currency_code: string; as_of_date: string; portfolio_value: string; start_value: string; covered_share: string; horizon_months: number; simulations: number; seed: number; returns_from: string; returns_to: string; fee_current: string | null; fee_target: string | null; has_target: boolean; calculated_at: string; excluded: {product_id: number; title: string; subclass: string; value: string; reason: 'no_series' | 'short_history'}[]};
   stale: boolean; detail: string | null; current: ProjectionPoint[]; target: ProjectionPoint[];
 }
 

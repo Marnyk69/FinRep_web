@@ -43,6 +43,22 @@ describe('Client simulation',()=>{
     expect(renderToStaticMarkup(<ProjectionChart state={{...state,projectionError:'HTTP 503'}}/>)).toContain('HTTP 503');
     expect(renderToStaticMarkup(<SimulationAllocation state={state}/>)).toContain('Globální akcie');
   });
+  it('explains missing TER with product names in the full outlook and each saved section',()=>{
+    const projection={...demoProjection,info:{...demoProjection.info!,missing_ter:[
+      {product_id:10,title:'Fond Alfa'},{product_id:11,title:'Fond Beta'},
+    ]},detail:'The outlook after costs is not available: the TER of 2 simulated product(s) is missing (see info.missing_ter)',current:[],target:[]};
+    for(const part of ['all','chart','scenarios','details','excluded'] as const){
+      const html=renderToStaticMarkup(<ProjectionChart state={{...state,projection}} part={part}/>);
+      for(const text of ['nákladovost (TER)','Fond Alfa','Fond Beta'])expect(html).toContain(text);
+      expect(html).not.toMatch(/info\.missing_ter|The outlook|projection-chart|scenario-table/);
+      if(part==='excluded')expect(html).toContain('Bitcoin');
+    }
+  });
+  it('translates projection errors returned with HTTP 200',async()=>{
+    vi.stubGlobal('fetch',vi.fn().mockResolvedValue(Response.json({info:null,detail:'The calculation worker is not available',current:[],target:[],stale:false})));
+    const {loadProjection}=await import('./simulationApi');
+    expect((await loadProjection(1)).detail).toContain('Výpočetní služba je dočasně nedostupná');
+  });
   it('renders report simulation sections independently without duplicating the whole report',()=>{
     const chart=renderToStaticMarkup(<ProjectionChart state={state} part="chart"/>);
     expect(chart).toContain('Možný vývoj');expect(chart).not.toContain('Pesimistická');expect(chart).not.toContain('Nezahrnuté části');
@@ -74,7 +90,7 @@ describe('Client simulation',()=>{
   it('surfaces a rejected save and refuses mutation of an archived client',async()=>{
     const api=await import('./api');api.setMode('api');const sim=await import('./simulationApi');
     const fetch=vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({is_active:true}))).mockResolvedValueOnce(new Response(JSON.stringify({detail:'The weights must add up to 1'}),{status:422}));vi.stubGlobal('fetch',fetch);
-    await expect(sim.saveSimulation(1,[{product_subclass_id:1,weight:'0.5'}])).rejects.toThrow('add up');
+    await expect(sim.saveSimulation(1,[{product_subclass_id:1,weight:'0.5'}])).rejects.toThrow('Součet vah');
     fetch.mockReset().mockResolvedValue(new Response(JSON.stringify({is_active:false})));
     await expect(sim.saveSimulation(1,[{product_subclass_id:1,weight:'1'}])).rejects.toThrow('archivován');expect(fetch).toHaveBeenCalledTimes(1);
   });

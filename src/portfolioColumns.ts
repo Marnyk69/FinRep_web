@@ -12,7 +12,7 @@ export const portfolioColumns=[
     {id:`xirr_${y}y`,label:`XIRR za ${y} r.`,format:'percent'},
   ])
 ];
-export const defaultColumns=['product_title','end_value','total_gain','twr','portfolio_weight'];
+export const defaultColumns=['product_title','end_value_date','end_value','total_gain','twr','portfolio_weight'];
 export function columnAlignment(id:string){return ['money','percent','number'].includes(portfolioColumns.find(c=>c.id===id)?.format || '')?'numeric':'';}
 export function validColumns(ids?:string[]){ const valid=ids?.filter((id,i)=>portfolioColumns.some(c=>c.id===id)&&ids.indexOf(id)===i);return valid?.length?valid:defaultColumns; }
 export function portfolioCell(row:PortfolioRow,id:string,currency:string){ const col=portfolioColumns.find(c=>c.id===id);const value=row[id]; if(value==null)return '—';return col?.format==='money'?money(value,currency):col?.format==='percent'?percent(value):col?.format==='date'?date(value):String(value); }

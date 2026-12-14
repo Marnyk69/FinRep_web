@@ -4,6 +4,14 @@ import {allocationTitles} from './allocation';
 export const money = (value: string | number | null | undefined, currency = 'CZK', compact = false) => value == null ? '—' : new Intl.NumberFormat('cs-CZ', { style: 'currency', currency, maximumFractionDigits: 0, ...(compact ? { notation: 'compact' as const } : {}) }).format(Number(value));
 export const percent = (value: string | number | null | undefined) => value == null ? '—' : new Intl.NumberFormat('cs-CZ', { style: 'percent', maximumFractionDigits: 2, minimumFractionDigits: 1 }).format(Number(value));
 export const date = (value?: string | null) => value ? new Intl.DateTimeFormat('cs-CZ', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(value)) : '—';
+// A gap can affect the complete history while a shorter period is still usable.
+export function hasTwrGap(metric: string, gap?: string | null) {
+  if (!gap || !metric.startsWith('twr')) return false;
+  const period = metric.match(/^twr_([135])y/)?.[1];
+  const affected = gap.split('TWR chybí za období: ')[1];
+  return !period || !affected || affected.split(', ').some(item => item.startsWith(period + ' '));
+}
+
 export const fullName = (client: { first_name: string; last_name: string }) => `${client.first_name} ${client.last_name}`;
 export const initials = (name: string) => name.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map(s => s[0]).join('').toUpperCase();
 export const colors = ['#3e7664', '#95ad85', '#c7d6b4', '#d7ae73', '#8b9eaf', '#d4c4c0'];

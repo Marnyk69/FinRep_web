@@ -13,9 +13,40 @@ describe('API integration contract',()=>{
   for(const row of rows)expect(data.allocations[row.dimension as keyof typeof data.allocations]).toEqual([row]);
   expect(fetch.mock.calls.map(([url])=>url).filter(url=>url.includes('/allocation'))).toEqual(['class','currency','region','subclass'].map(d=>`/api/clients/12/reports/allocation?dimension=${d}`));
  });
+ it('requests calculation issues for the selected client and currency even without portfolio data', async()=>{
+  const issues=[{account_product_id:12,issue:'missing_rate',severity:'error'}];
+  const fetch=vi.fn(async(path:string)=>Response.json(path==='/api/clients/12/reports/issues?currency=EUR'?issues:[]));
+  vi.stubGlobal('fetch',fetch);
+  const api=await import('./api');
+  expect((await api.loadClient(12,'EUR')).issues).toEqual(issues);
+  api.setMode('demo');
+  expect(await api.request('/clients/1/reports/issues?currency=CZK')).toEqual([]);
+ });
+ it('localizes login errors without breaking the two-factor challenge',async()=>{
+  const fetch=vi.fn()
+    .mockResolvedValueOnce(Response.json({detail:'Too many login attempts'},{status:429}))
+    .mockResolvedValueOnce(Response.json({detail:'Two-factor code required'},{status:401}))
+    .mockResolvedValueOnce(Response.json({detail:[{loc:['body','username'],type:'missing',msg:'Field required'}]},{status:422}));
+  vi.stubGlobal('fetch',fetch);
+  const {login}=await import('./api');
+  await expect(login('a','b','')).rejects.toThrow('Příliš mnoho pokusů o přihlášení');
+  await expect(login('a','b','')).rejects.toMatchObject({detail:'Two-factor code required',message:'Zadejte kód z autentizační aplikace.'});
+  await expect(login('a','b','')).rejects.toThrow('E-mail – Vyplňte povinné pole.');
+ });
+ it('translates structured validation, model errors and unknown server failures',async()=>{
+  const fetch=vi.fn().mockResolvedValueOnce(Response.json({detail:[
+    {loc:['body',1,'value'],type:'greater_than',msg:'Input should be greater than 0',ctx:{gt:0}},
+    {loc:['body'],type:'value_error',msg:'Value error, birth_date must not be in the future'},
+    {loc:['body'],type:'value_error',msg:'Value error, email is not a valid e-mail address (send null to clear it)'},
+  ]},{status:422})).mockResolvedValueOnce(Response.json({detail:'Internal error'},{status:500}));
+  vi.stubGlobal('fetch',fetch);
+  const {request}=await import('./api');
+  await expect(request('/clients','POST',{})).rejects.toThrow('Řádek 2 · Hodnota – Zadejte hodnotu větší než 0. Datum narození – Datum nesmí být v budoucnosti. E-mail – Zadejte platnou e-mailovou adresu.');
+  await expect(request('/clients')).rejects.toThrow('Server nemohl požadavek zpracovat');
+ });
  it('shows allocation errors without a local fallback',async()=>{
   vi.stubGlobal('fetch',vi.fn(async(path:string)=>new Response(JSON.stringify(path.includes('/allocation')?{detail:'Allocation unavailable'}:[]),{status:path.includes('/allocation')?503:200})));
-  const {loadClient}=await import('./api');await expect(loadClient(12,'CZK')).rejects.toThrow('Allocation unavailable');
+  const {loadClient}=await import('./api');await expect(loadClient(12,'CZK')).rejects.toThrow('Služba je dočasně nedostupná');
  });
  it('logs in through the login endpoint and does not infer an admin role',async()=>{
   const fetch=vi.fn().mockResolvedValue(new Response(JSON.stringify({access_token:'test-token',token_type:'bearer',expires_at:'2027-01-01'}),{status:200}));vi.stubGlobal('fetch',fetch);
